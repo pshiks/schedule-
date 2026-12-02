@@ -11,22 +11,36 @@
     body { background: #f3f4f6; color: #111; padding: 16px; padding-bottom: 80px; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     h1 { font-size: 1.4rem; }
-    #notifyBtn { background: #4f46e5; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; }
+    .header-buttons { display: flex; gap: 6px; }
+    .header-buttons button { background: #4f46e5; color: #fff; border: none; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; cursor: pointer; }
     .banner { background: #4f46e5; color: #fff; padding: 14px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
     .day { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     .day h2 { font-size: 1rem; color: #4f46e5; margin-bottom: 8px; }
-    .lesson { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .lesson { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; transition: all 0.3s; }
     .lesson:last-child { border-bottom: none; }
+    
+    /* Стили для прошедших уроков */
+    .lesson.passed { opacity: 0.4; background: #f9fafb; filter: grayscale(100%); }
+    
+    /* Стиль для текущего урока (который идет прямо сейчас) */
+    .lesson.current { background: #e0e7ff; border-radius: 8px; padding-left: 8px; padding-right: 8px; margin: 0 -8px; }
+
+    .lesson .info { display: flex; align-items: center; gap: 10px; }
+    .lesson .num { background: #e0e7ff; color: #4f46e5; font-weight: 700; font-size: 0.75rem; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; }
     .lesson .time { color: #666; font-size: 0.85rem; }
-    .delete-btn { background: none; border: none; color: #ef4444; font-size: 1.1rem; cursor: pointer; padding: 4px; }
+    .actions { display: flex; gap: 4px; align-items: center; }
+    .icon-btn { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 4px; }
+    .edit-btn { color: #f59e0b; }
+    .delete-btn { color: #ef4444; }
     .fab { position: fixed; bottom: 20px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 1.5rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 10; }
     .modal.hidden { display: none; }
     .modal-content { background: #fff; padding: 20px; border-radius: 16px; width: 90%; max-width: 400px; }
+    .modal-content h2 { margin-bottom: 12px; font-size: 1.2rem; }
     .modal-content label { display: block; margin-bottom: 12px; font-size: 0.9rem; }
     .modal-content input, .modal-content select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 8px; }
     .modal-buttons { display: flex; gap: 8px; margin-top: 16px; }
-    .modal-buttons button { flex: 1; padding: 10px; border: none; border-radius: 8px; }
+    .modal-buttons button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 1rem; }
     #saveBtn { background: #4f46e5; color: #fff; }
     #cancelBtn { background: #e5e7eb; }
   </style>
@@ -34,7 +48,9 @@
 <body>
   <header>
     <h1>📚 9А</h1>
-    <button id="notifyBtn">🔔 Вкл. уведомления</button>
+    <div class="header-buttons">
+      <button id="notifyBtn">🔔 Увед.</button>
+    </div>
   </header>
 
   <div id="statusBanner" class="banner">Загрузка...</div>
@@ -43,7 +59,7 @@
 
   <div id="modal" class="modal hidden">
     <div class="modal-content">
-      <h2>Добавить урок</h2>
+      <h2 id="modalTitle">Добавить урок</h2>
       <label>День:
         <select id="daySelect">
           <option value="1">Понедельник</option>
@@ -114,6 +130,8 @@
     };
 
     let schedule = JSON.parse(localStorage.getItem("schedule")) || defaultSchedule;
+    let editDay = null;
+    let editIndex = null;
 
     function save() {
       localStorage.setItem("schedule", JSON.stringify(schedule));
@@ -124,25 +142,56 @@
       const container = document.getElementById("schedule");
       container.innerHTML = "";
       const days = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"];
+      const now = new Date();
+      const today = now.getDay();
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+
       days.forEach((name, i) => {
         const dayNum = i + 1;
         const lessons = schedule[dayNum] || [];
+        
         if (lessons.length === 0) return;
+        
         const div = document.createElement("div");
         div.className = "day";
-        div.innerHTML = `<h2>${name}</h2>` + lessons.map((l, idx) => 
-          `<div class="lesson">
-            <span>${l.subject}</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="time">${l.start}–${l.end}</span>
-              <button class="delete-btn" onclick="deleteLesson(${dayNum}, ${idx})">🗑️</button>
+        
+        div.innerHTML = `<h2>${name}</h2>` + lessons.map((l, idx) => {
+          const [sh, sm] = l.start.split(":").map(Number);
+          const [eh, em] = l.end.split(":").map(Number);
+          const startMin = sh * 60 + sm;
+          const endMin = eh * 60 + em;
+          
+          const isPassed = dayNum === today && endMin <= currentMin;
+          const isCurrent = dayNum === today && currentMin >= startMin && currentMin < endMin;
+          
+          return `<div class="lesson ${isPassed ? 'passed' : ''} ${isCurrent ? 'current' : ''}">
+            <div class="info">
+              <span class="num">${idx + 1}</span>
+              <span>${l.subject}</span>
             </div>
-          </div>`
-        ).join("");
+            <div class="actions">
+              <span class="time">${l.start}–${l.end}</span>
+              <button class="icon-btn edit-btn" onclick="openEdit(${dayNum}, ${idx})">📝</button>
+              <button class="icon-btn delete-btn" onclick="deleteLesson(${dayNum}, ${idx})">🗑️</button>
+            </div>
+          </div>`;
+        }).join("");
         container.appendChild(div);
       });
       updateBanner();
     }
+
+    window.openEdit = function(day, index) {
+      editDay = day;
+      editIndex = index;
+      const lesson = schedule[day][index];
+      document.getElementById("modalTitle").textContent = "Редактировать урок";
+      document.getElementById("daySelect").value = day;
+      document.getElementById("subjectInput").value = lesson.subject;
+      document.getElementById("startInput").value = lesson.start;
+      document.getElementById("endInput").value = lesson.end;
+      document.getElementById("modal").classList.remove("hidden");
+    };
 
     window.deleteLesson = function(dayNum, index) {
       if (confirm("Удалить этот урок?")) {
@@ -170,7 +219,7 @@
         const endMin = eh * 60 + em;
 
         if (currentMin >= startMin && currentMin < endMin) {
-          banner.textContent = `📖 Сейчас: ${l.subject}, до ${l.end}`;
+          banner.textContent = `📖 ${i + 1} урок: ${l.subject}, до ${l.end}`;
           return;
         }
         if (i < lessons.length - 1) {
@@ -187,23 +236,38 @@
     }
 
     document.getElementById("addBtn").onclick = () => {
+      editDay = null;
+      editIndex = null;
+      document.getElementById("modalTitle").textContent = "Добавить урок";
+      document.getElementById("subjectInput").value = "";
+      document.getElementById("startInput").value = "";
+      document.getElementById("endInput").value = "";
       document.getElementById("modal").classList.remove("hidden");
     };
     document.getElementById("cancelBtn").onclick = () => {
       document.getElementById("modal").classList.add("hidden");
     };
+    
     document.getElementById("saveBtn").onclick = () => {
-      const day = document.getElementById("daySelect").value;
+      const day = parseInt(document.getElementById("daySelect").value);
       const subject = document.getElementById("subjectInput").value;
       const start = document.getElementById("startInput").value;
       const end = document.getElementById("endInput").value;
       if (!subject || !start || !end) return alert("Заполни все поля");
-      if (!schedule[day]) schedule[day] = [];
-      schedule[day].push({ subject, start, end });
-      schedule[day].sort((a, b) => a.start.localeCompare(b.start));
+
+      if (editDay !== null && editIndex !== null) {
+        // Редактирование
+        schedule[editDay][editIndex] = { subject, start, end };
+        schedule[editDay].sort((a, b) => a.start.localeCompare(b.start));
+      } else {
+        // Добавление
+        if (!schedule[day]) schedule[day] = [];
+        schedule[day].push({ subject, start, end });
+        schedule[day].sort((a, b) => a.start.localeCompare(b.start));
+      }
+      
       save();
       document.getElementById("modal").classList.add("hidden");
-      document.getElementById("subjectInput").value = "";
     };
 
     let notifyInterval = null;
@@ -248,11 +312,10 @@
       });
     }
 
+    // Запускаем рендер и обновление каждые 30 секунд (чтобы уроки сами серели по времени)
     render();
     setInterval(updateBanner, 30000);
-    if ("Notification" in window && Notification.permission === "granted") {
-      notifyInterval = setInterval(checkNotify, 60000);
-    }
+    setInterval(render, 30000); // Это заставляет список перерисовываться и обновлять цвета
   </script>
 </body>
 </html>
