@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
   <title>Расписание 9А</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2991/2991135.png">
   <link rel="manifest" href="manifest.json">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
@@ -15,7 +16,7 @@
     .banner { background: #4f46e5; color: #fff; padding: 14px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
     
     .day { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: 0.3s; }
-    .day.past-day { opacity: 0.5; filter: grayscale(80%); } /* Если день недели уже прошел */
+    .day.past-day { opacity: 0.5; filter: grayscale(80%); }
     .day h2 { font-size: 1rem; color: #4f46e5; margin-bottom: 8px; display: flex; justify-content: space-between; }
     .day h2 .date { color: #888; font-weight: normal; font-size: 0.85rem; }
     
@@ -45,7 +46,6 @@
   </div>
 
   <script>
-    // Жестко зашитое расписание без возможности редактирования
     const defaultSchedule = {
       1: [ // Понедельник
         { subject: "Разг. о важн.", start: "08:30", end: "09:15" },
@@ -95,7 +95,6 @@
       ]
     };
 
-    // Функция сброса на случай сбоя
     window.resetSchedule = function() {
       if (confirm("Вернуть расписание к стандартному?")) {
         localStorage.removeItem("schedule");
@@ -103,15 +102,13 @@
       }
     };
 
-    // Всегда берем жестко зашитое расписание, игнорируя сохранения
     const schedule = defaultSchedule;
     const daysNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
     const monthsNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
-    // Функция для получения даты текущей недели (Пн - 1, Вт - 2...)
     function getDateOfWeekday(targetDay) {
       const now = new Date();
-      const currentDay = now.getDay(); // 0 - вс, 1 - пн...
+      const currentDay = now.getDay();
       const distance = targetDay - currentDay;
       const date = new Date(now);
       date.setDate(now.getDate() + distance);
@@ -122,10 +119,9 @@
       const container = document.getElementById("schedule");
       container.innerHTML = "";
       const now = new Date();
-      const today = now.getDay(); // 0 - вс
+      const today = now.getDay();
       const currentMin = now.getHours() * 60 + now.getMinutes();
 
-      // Порядок дней недели (1-5)
       const weekDays = [1, 2, 3, 4, 5];
 
       weekDays.forEach(dayNum => {
@@ -135,12 +131,9 @@
         const dayDiv = document.createElement("div");
         dayDiv.className = "day";
 
-        // Проверяем, прошел ли уже этот день недели (если сегодня среда, то пн и вт - прошли)
         const isPastDay = dayNum < today;
-
         if (isPastDay) dayDiv.classList.add("past-day");
 
-        // Получаем дату для этого дня недели
         const dateStr = getDateOfWeekday(dayNum);
 
         let lessonsHtml = `<h2>${daysNames[dayNum]} <span class="date">${dateStr}</span></h2>`;
@@ -151,9 +144,7 @@
           const startMin = sh * 60 + sm;
           const endMin = eh * 60 + em;
           
-          // Урок прошел, если это прошлый день или сегодня, но время уже вышло
           const isPassed = (dayNum < today) || (dayNum === today && endMin <= currentMin);
-          // Урок идет сейчас
           const isCurrent = (dayNum === today && currentMin >= startMin && currentMin < endMin);
           
           return `<div class="lesson ${isPassed ? 'passed' : ''} ${isCurrent ? 'current' : ''}">
@@ -253,7 +244,6 @@
       });
     }
 
-    // Запуск и автообновление (раз в 30 сек, чтобы уроки сами становились серыми)
     render();
     setInterval(() => {
       render();
