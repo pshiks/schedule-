@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Расписание 9А</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #f3f4f6; color: #111; padding: 16px; padding-bottom: 80px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 1.4rem; }
+    #notifyBtn { background: #4f46e5; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; }
+    .banner { background: #4f46e5; color: #fff; padding: 14px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
+    .day { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .day h2 { font-size: 1rem; color: #4f46e5; margin-bottom: 8px; }
+    .lesson { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .lesson:last-child { border-bottom: none; }
+    .lesson .time { color: #666; font-size: 0.85rem; }
+    .fab { position: fixed; bottom: 20px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 1.5rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+    .modal.hidden { display: none; }
+    .modal-content { background: #fff; padding: 20px; border-radius: 16px; width: 90%; max-width: 400px; }
+    .modal-content label { display: block; margin-bottom: 12px; font-size: 0.9rem; }
+    .modal-content input, .modal-content select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 8px; }
+    .modal-buttons { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-buttons button { flex: 1; padding: 10px; border: none; border-radius: 8px; }
+    #saveBtn { background: #4f46e5; color: #fff; }
+    #cancelBtn { background: #e5e7eb; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 9А</h1>
+    <button id="notifyBtn">🔔 Вкл. уведомления</button>
+  </header>
+
+  <div id="statusBanner" class="banner">Загрузка...</div>
+  <div id="schedule"></div>
+  <button id="addBtn" class="fab">+</button>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Добавить урок</h2>
+      <label>День:
+        <select id="daySelect">
+          <option value="1">Понедельник</option>
+          <option value="2">Вторник</option>
+          <option value="3">Среда</option>
+          <option value="4">Четверг</option>
+          <option value="5">Пятница</option>
+        </select>
+      </label>
+      <label>Предмет: <input id="subjectInput" placeholder="Алгебра"></label>
+      <label>Начало: <input id="startInput" type="time"></label>
+      <label>Конец: <input id="endInput" type="time"></label>
+      <div class="modal-buttons">
+        <button id="saveBtn">Сохранить</button>
+        <button id="cancelBtn">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultSchedule = {
+      1: [
+        { subject: "Разговоры о важном", start: "08:30", end: "09:15" },
+        { subject: "Русский язык", start: "09:35", end: "10:20" },
+        { subject: "Физика", start: "10:40", end: "11:25" },
+        { subject: "Литература", start: "11:45", end: "12:30" },
+        { subject: "Химия", start: "12:50", end: "13:35" },
+        { subject: "География", start: "13:45", end: "14:30" },
+        { subject: "Физ-ра", start: "14:40", end: "15:25" },
+        { subject: "Физ-ра", start: "15:35", end: "16:15" }
+      ],
+      2: [
+        { subject: "Геометрия", start: "08:30", end: "09:15" },
+        { subject: "Литература", start: "09:35", end: "10:20" },
+        { subject: "ОБЗР", start: "10:40", end: "11:25" },
+        { subject: "История", start: "11:45", end: "12:30" },
+        { subject: "Общество", start: "12:50", end: "13:35" },
+        { subject: "Англ. язык", start: "13:45", end: "14:30" },
+        { subject: "Англ. язык", start: "14:40", end: "15:25" }
+      ],
+      3: [
+        { subject: "Биология", start: "08:30", end: "09:15" },
+        { subject: "Химия", start: "09:35", end: "10:20" },
+        { subject: "Физика", start: "10:40", end: "11:25" },
+        { subject: "Труд", start: "11:45", end: "12:30" },
+        { subject: "Русский язык", start: "12:50", end: "13:35" },
+        { subject: "Литература", start: "13:45", end: "14:30" },
+        { subject: "История", start: "14:40", end: "15:25" }
+      ],
+      4: [
+        { subject: "География", start: "08:30", end: "09:15" },
+        { subject: "Физ-ра", start: "09:35", end: "10:20" },
+        { subject: "Физика", start: "10:40", end: "11:25" },
+        { subject: "Алгебра", start: "11:45", end: "12:30" },
+        { subject: "Русский язык", start: "12:50", end: "13:35" },
+        { subject: "Англ. язык", start: "13:45", end: "14:30" },
+        { subject: "История", start: "14:40", end: "15:25" }
+      ],
+      5: [
+        { subject: "Биология", start: "08:30", end: "09:15" },
+        { subject: "Алгебра", start: "09:35", end: "10:20" },
+        { subject: "История", start: "10:40", end: "11:25" },
+        { subject: "Информатика", start: "11:45", end: "12:30" },
+        { subject: "Англ. язык", start: "12:50", end: "13:35" },
+        { subject: "Литература", start: "13:45", end: "14:30" },
+        { subject: "География", start: "14:40", end: "15:25" }
+      ]
+    };
+
+    let schedule = JSON.parse(localStorage.getItem("schedule")) || defaultSchedule;
+
+    function save() {
+      localStorage.setItem("schedule", JSON.stringify(schedule));
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById("schedule");
+      container.innerHTML = "";
+      const days = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"];
+      days.forEach((name, i) => {
+        const dayNum = i + 1;
+        const lessons = schedule[dayNum] || [];
+        if (lessons.length === 0) return;
+        const div = document.createElement("div");
+        div.className = "day";
+        div.innerHTML = `<h2>${name}</h2>` + lessons.map(l => 
+          `<div class="lesson"><span>${l.subject}</span><span class="time">${l.start}–${l.end}</span></div>`
+        ).join("");
+        container.appendChild(div);
+      });
+      updateBanner();
+    }
+
+    function updateBanner() {
+      const now = new Date();
+      const dayNum = now.getDay();
+      const banner = document.getElementById("statusBanner");
+      if (dayNum === 0 || dayNum === 6) {
+        banner.textContent = "Выходной 🎉";
+        return;
+      }
+      const lessons = schedule[dayNum] || [];
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+
+      for (let i = 0; i < lessons.length; i++) {
+        const l = lessons[i];
+        const [sh, sm] = l.start.split(":").map(Number);
+        const [eh, em] = l.end.split(":").map(Number);
+        const startMin = sh * 60 + sm;
+        const endMin = eh * 60 + em;
+
+        if (currentMin >= startMin && currentMin < endMin) {
+          banner.textContent = `📖 Сейчас: ${l.subject}, до ${l.end}`;
+          return;
+        }
+        if (i < lessons.length - 1) {
+          const next = lessons[i + 1];
+          const [nsh, nsm] = next.start.split(":").map(Number);
+          const nextStartMin = nsh * 60 + nsm;
+          if (currentMin >= endMin && currentMin < nextStartMin) {
+            banner.textContent = `☕ Перемена, до ${next.start}`;
+            return;
+          }
+        }
+      }
+      banner.textContent = "Уроки закончились 🎉";
+    }
+
+    document.getElementById("addBtn").onclick = () => {
+      document.getElementById("modal").classList.remove("hidden");
+    };
+    document.getElementById("cancelBtn").onclick = () => {
+      document.getElementById("modal").classList.add("hidden");
+    };
+    document.getElementById("saveBtn").onclick = () => {
+      const day = document.getElementById("daySelect").value;
+      const subject = document.getElementById("subjectInput").value;
+      const start = document.getElementById("startInput").value;
+      const end = document.getElementById("endInput").value;
+      if (!subject || !start || !end) return alert("Заполни все поля");
+      if (!schedule[day]) schedule[day] = [];
+      schedule[day].push({ subject, start, end });
+      schedule[day].sort((a, b) => a.start.localeCompare(b.start));
+      save();
+      document.getElementById("modal").classList.add("hidden");
+      document.getElementById("subjectInput").value = "";
+    };
+
+    let notifyInterval = null;
+
+    document.getElementById("notifyBtn").onclick = async () => {
+      if (!("Notification" in window)) return alert("Браузер не поддерживает уведомления");
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        new Notification("Уведомления включены!", { body: "Буду напоминать о уроках, пока приложение открыто" });
+        if (notifyInterval) clearInterval(notifyInterval);
+        notifyInterval = setInterval(checkNotify, 60000);
+        checkNotify();
+      } else {
+        alert("Разрешение не дано. Зайди в настройки браузера.");
+      }
+    };
+
+    function checkNotify() {
+      const now = new Date();
+      const dayNum = now.getDay();
+      if (dayNum === 0 || dayNum === 6) return;
+      const lessons = schedule[dayNum] || [];
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      const nowKey = `${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+      const lastKey = localStorage.getItem("lastNotify");
+      if (lastKey === nowKey) return;
+
+      lessons.forEach((l, i) => {
+        const [eh, em] = l.end.split(":").map(Number);
+        const endMin = eh * 60 + em;
+        if (currentMin === endMin - 5) {
+          new Notification(`Скоро конец: ${l.subject}`, { body: `До ${l.end} осталось 5 минут` });
+          localStorage.setItem("lastNotify", nowKey);
+        }
+        if (i < lessons.length - 1) {
+          const next = lessons[i + 1];
+          if (currentMin === endMin) {
+            new Notification(`Перемена`, { body: `До ${next.start}` });
+            localStorage.setItem("lastNotify", nowKey);
+          }
+        }
+      });
+    }
+
+    render();
+    setInterval(updateBanner, 30000);
+    if ("Notification" in window && Notification.permission === "granted") {
+      notifyInterval = setInterval(checkNotify, 60000);
+    }
+  </script>
+</body>
+</html>
