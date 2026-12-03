@@ -13,7 +13,7 @@
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     h1 { font-size: 1.4rem; }
     .btn-notify { background: #4f46e5; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; }
-    .banner { background: #4f46e5; color: #fff; padding: 14px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
+    .banner { background: #4f46e5; color: #fff; padding: 14px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; transition: 0.3s; }
     
     .day { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: 0.3s; }
     .day.past-day { opacity: 0.5; filter: grayscale(80%); }
@@ -229,8 +229,11 @@
           });
 
           if (currentToken) {
-            // Всплывающее окно, где можно скопировать токен
-            prompt("Скопируй этот токен и пришли мне:", currentToken);
+            const banner = document.getElementById("statusBanner");
+            banner.style.background = "#10b981"; // Зеленый цвет
+            banner.textContent = "Токен: " + currentToken;
+            banner.style.fontSize = "0.8rem";
+            banner.style.wordBreak = "break-all";
           } else {
             alert("Не удалось получить токен. Разрешите уведомления в настройках.");
           }
