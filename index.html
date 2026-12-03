@@ -224,29 +224,25 @@
       try {
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
-          // Получаем токен для отправки пушей
           const currentToken = await getToken(messaging, { 
             vapidKey: "BKmC0WVlgFFp0Otw8M2gn0vNPgyE3riP7FdzclpY6N6iB-Rls_mpztmXukqqw8PkvgB7N00QLCjnMl6CQw4dgxk" 
           });
 
           if (currentToken) {
-            console.log("Токен для пушей:", currentToken);
-            alert("Уведомления включены! Токен получен (см. в консоли браузера).");
-            // В реальном приложении этот токен нужно отправить на сервер.
-            // Но сейчас мы просто проверим, что он получается.
+            // Всплывающее окно, где можно скопировать токен
+            prompt("Скопируй этот токен и пришли мне:", currentToken);
           } else {
-            alert("Не удалось получить токен. Разрешите уведомления в настройках браузера.");
+            alert("Не удалось получить токен. Разрешите уведомления в настройках.");
           }
         } else {
           alert("Разрешение не дано.");
         }
       } catch (error) {
         console.error("Ошибка Firebase:", error);
-        alert("Ошибка при включении пушей. Проверьте интернет и VPN.");
+        alert("Ошибка при включении пушей. Включи VPN и попробуй снова.");
       }
     };
 
-    // Слушаем входящие сообщения, когда приложение открыто
     onMessage(messaging, (payload) => {
       console.log('Пришло сообщение: ', payload);
       new Notification(payload.notification.title, {
