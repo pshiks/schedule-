@@ -45,9 +45,25 @@
     Расписание зафиксировано. <span onclick="resetSchedule()">Сбросить к заводским</span>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBCkZxNXdzEiBsEl8dmolqSflTyz55-JyA",
+      authDomain: "schedule-d14ea.firebaseapp.com",
+      projectId: "schedule-d14ea",
+      storageBucket: "schedule-d14ea.firebasestorage.app",
+      messagingSenderId: "672118982623",
+      appId: "1:672118982623:web:0d40808911ad852d51e66a",
+      measurementId: "G-B9WZ6DSX5Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const messaging = getMessaging(app);
+
     const defaultSchedule = {
-      1: [ // Понедельник
+      1: [
         { subject: "Разг. о важн.", start: "08:30", end: "09:15" },
         { subject: "Русск. яз.", start: "09:35", end: "10:20" },
         { subject: "Физика", start: "10:40", end: "11:25" },
@@ -57,7 +73,7 @@
         { subject: "География", start: "14:40", end: "15:25" },
         { subject: "Физ-ра", start: "15:35", end: "16:15" }
       ],
-      2: [ // Вторник
+      2: [
         { subject: "Геометрия", start: "08:30", end: "09:15" },
         { subject: "Лит. чт.", start: "09:35", end: "10:20" },
         { subject: "ОБЗР", start: "10:40", end: "11:25" },
@@ -66,7 +82,7 @@
         { subject: "Биология", start: "13:45", end: "14:30" },
         { subject: "Англ. яз.", start: "14:40", end: "15:25" }
       ],
-      3: [ // Среда
+      3: [
         { subject: "Алгебра", start: "08:30", end: "09:15" },
         { subject: "Труд", start: "09:35", end: "10:20" },
         { subject: "Физ-ра", start: "10:40", end: "11:25" },
@@ -74,7 +90,7 @@
         { subject: "Лит. чт.", start: "12:50", end: "13:35" },
         { subject: "Химия", start: "13:45", end: "14:30" }
       ],
-      4: [ // Четверг
+      4: [
         { subject: "РМГ", start: "08:30", end: "09:15" },
         { subject: "Алгебра", start: "09:35", end: "10:20" },
         { subject: "Русск. яз.", start: "10:40", end: "11:25" },
@@ -83,7 +99,7 @@
         { subject: "Информат.", start: "13:45", end: "14:30" },
         { subject: "ПРЗ", start: "14:40", end: "15:25" }
       ],
-      5: [ // Пятница
+      5: [
         { subject: "Геометрия", start: "08:30", end: "09:15" },
         { subject: "Биология", start: "09:35", end: "10:20" },
         { subject: "История", start: "10:40", end: "11:25" },
@@ -202,47 +218,42 @@
       banner.textContent = "Уроки закончились 🎉";
     }
 
-    let notifyInterval = null;
-
     document.getElementById("notifyBtn").onclick = async () => {
       if (!("Notification" in window)) return alert("Браузер не поддерживает уведомления");
-      const perm = await Notification.requestPermission();
-      if (perm === "granted") {
-        new Notification("Уведомления включены!", { body: "Буду напоминать о уроках, пока приложение открыто" });
-        if (notifyInterval) clearInterval(notifyInterval);
-        notifyInterval = setInterval(checkNotify, 60000);
-        checkNotify();
-      } else {
-        alert("Разрешение не дано. Зайди в настройки браузера.");
+      
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          // Получаем токен для отправки пушей
+          const currentToken = await getToken(messaging, { 
+            vapidKey: "BKmC0WVlgFFp0Otw8M2gn0vNPgyE3riP7FdzclpY6N6iB-Rls_mpztmXukqqw8PkvgB7N00QLCjnMl6CQw4dgxk" 
+          });
+
+          if (currentToken) {
+            console.log("Токен для пушей:", currentToken);
+            alert("Уведомления включены! Токен получен (см. в консоли браузера).");
+            // В реальном приложении этот токен нужно отправить на сервер.
+            // Но сейчас мы просто проверим, что он получается.
+          } else {
+            alert("Не удалось получить токен. Разрешите уведомления в настройках браузера.");
+          }
+        } else {
+          alert("Разрешение не дано.");
+        }
+      } catch (error) {
+        console.error("Ошибка Firebase:", error);
+        alert("Ошибка при включении пушей. Проверьте интернет и VPN.");
       }
     };
 
-    function checkNotify() {
-      const now = new Date();
-      const dayNum = now.getDay();
-      if (dayNum === 0 || dayNum === 6) return;
-      const lessons = schedule[dayNum] || [];
-      const currentMin = now.getHours() * 60 + now.getMinutes();
-      const nowKey = `${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
-      const lastKey = localStorage.getItem("lastNotify");
-      if (lastKey === nowKey) return;
-
-      lessons.forEach((l, i) => {
-        const [eh, em] = l.end.split(":").map(Number);
-        const endMin = eh * 60 + em;
-        if (currentMin === endMin - 5) {
-          new Notification(`Скоро конец: ${l.subject}`, { body: `До ${l.end} осталось 5 минут` });
-          localStorage.setItem("lastNotify", nowKey);
-        }
-        if (i < lessons.length - 1) {
-          const next = lessons[i + 1];
-          if (currentMin === endMin) {
-            new Notification(`Перемена`, { body: `До ${next.start}` });
-            localStorage.setItem("lastNotify", nowKey);
-          }
-        }
+    // Слушаем входящие сообщения, когда приложение открыто
+    onMessage(messaging, (payload) => {
+      console.log('Пришло сообщение: ', payload);
+      new Notification(payload.notification.title, {
+        body: payload.notification.body,
+        icon: 'https://cdn-icons-png.flaticon.com/512/2991/2991135.png'
       });
-    }
+    });
 
     render();
     setInterval(() => {
